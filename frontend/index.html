@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grand Azure Hotel — Multi-Agent Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16 4L4 12v16h8v-8h8v8h8V12L16 4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="16" cy="14" r="2" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Grand Azure</h1>
+            <p class="tagline">Luxury stays · AI-powered booking</p>
+          </div>
+        </div>
+
+        <div class="header-meta">
+          <div class="status-pill" id="server-status">
+            <span class="status-dot"></span>
+            <span class="status-text">Connecting…</span>
+          </div>
+          <div class="agents-pill" title="LangGraph agents">
+            <span class="agent-chip"><span class="chip-icon">◆</span> Orchestrator</span>
+            <span class="agent-chip"><span class="chip-icon">◇</span> Availability</span>
+            <span class="agent-chip"><span class="chip-icon">◇</span> Booking</span>
+            <span class="agent-chip"><span class="chip-icon">◇</span> Notifier</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Main navigation">
+      <button class="tab active" data-tab="search" role="tab" aria-selected="true">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Search & Book
+      </button>
+      <button class="tab" data-tab="bookings" role="tab" aria-selected="false">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        My Bookings
+      </button>
+      <button class="tab" data-tab="chat" role="tab" aria-selected="false">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        AI Assistant
+      </button>
+    </nav>
+
+    <main class="main">
+      <section id="panel-search" class="panel active">
+        <div class="section-intro">
+          <h2 class="section-title">Reserve your stay</h2>
+          <p class="section-desc">Select dates and room type — our agents check live availability instantly.</p>
+        </div>
+
+        <form id="search-form" class="card search-card">
+          <div class="card-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
+            Search availability
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Check-in</span>
+              <input type="date" name="check_in" required />
+            </label>
+            <label class="field">
+              <span class="field-label">Check-out</span>
+              <input type="date" name="check_out" required />
+            </label>
+            <label class="field">
+              <span class="field-label">Room type</span>
+              <select name="room_type">
+                <option value="">Any room</option>
+                <option value="Single">Single</option>
+                <option value="Double">Double</option>
+                <option value="Suite">Suite</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            Check availability
+          </button>
+        </form>
+
+        <div id="rooms-results" class="rooms-grid hidden"></div>
+
+        <form id="book-form" class="card book-card hidden">
+          <div class="card-label card-label-gold">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Complete booking
+          </div>
+          <input type="hidden" name="room_id" id="book-room-id" />
+          <input type="hidden" name="check_in" id="book-check-in" />
+          <input type="hidden" name="check_out" id="book-check-out" />
+          <div id="book-summary" class="book-summary"></div>
+          <label class="field field-full">
+            <span class="field-label">Guest name</span>
+            <input type="text" name="guest_name" placeholder="Full name as on ID" required />
+          </label>
+          <button type="submit" class="btn btn-gold">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+            Confirm reservation
+          </button>
+        </form>
+      </section>
+
+      <section id="panel-bookings" class="panel">
+        <div class="section-intro">
+          <h2 class="section-title">Your reservations</h2>
+          <p class="section-desc">View and manage active bookings. Cancellations are processed instantly.</p>
+        </div>
+        <div class="card">
+          <div class="panel-head">
+            <span class="booking-count muted" id="booking-count"></span>
+            <button type="button" id="refresh-bookings" class="btn btn-ghost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.8 1.04 6.43 2.7"/><path d="M21 3v6h-6"/></svg>
+              Refresh
+            </button>
+          </div>
+          <div id="bookings-list" class="bookings-list">
+            <p class="muted skeleton-text">Loading reservations…</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-chat" class="panel panel-chat">
+        <div class="section-intro chat-intro">
+          <div class="chat-intro-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a3 3 0 0 0-3 3v1H7a4 4 0 0 0-4 4v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9a4 4 0 0 0-4-4h-2V5a3 3 0 0 0-3-3z"/><circle cx="12" cy="14" r="2"/></svg>
+          </div>
+          <div>
+            <h2 class="section-title">Booking assistant</h2>
+            <p class="section-desc">Ask in plain English — availability, bookings, and cancellations handled instantly.</p>
+          </div>
+        </div>
+
+        <div class="card chat-card">
+          <div class="chat-header">
+            <div class="chat-title-row">
+              <div class="chat-avatar-wrap">
+                <div class="chat-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-1.5 0-2.8.8-3.5 2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg>
+                </div>
+                <span class="chat-online-dot" title="Online"></span>
+              </div>
+              <div>
+                <h3 class="chat-title">Grand Azure Assistant</h3>
+                <p class="chat-sub">
+                  <span class="chat-cap">Availability</span>
+                  <span class="chat-cap-dot">·</span>
+                  <span class="chat-cap">Booking</span>
+                  <span class="chat-cap-dot">·</span>
+                  <span class="chat-cap">Cancellation</span>
+                </p>
+              </div>
+            </div>
+            <span class="provider-badge" id="provider-badge" title="AI model">AI</span>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <div class="msg msg-agent msg-welcome">
+              <div class="msg-avatar" aria-hidden="true">AI</div>
+              <div class="msg-bubble">
+                <span class="msg-label">Assistant</span>
+                <p>Welcome to <strong>Grand Azure</strong>. I can check room availability, complete a booking, or cancel a reservation. For bookings I'll need your full name, check-in and check-out dates, and room preferences.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-suggestions" id="chat-suggestions">
+            <button type="button" class="suggestion-chip" data-prompt="Show available double rooms this weekend">Double room this weekend</button>
+            <button type="button" class="suggestion-chip" data-prompt="What suite rooms are available Dec 20 to Dec 23?">Suite Dec 20–23</button>
+            <button type="button" class="suggestion-chip" data-prompt="Show my current bookings">My bookings</button>
+          </div>
+
+          <form id="chat-form" class="chat-input-row">
+            <div class="chat-input-wrap">
+              <input type="text" id="chat-input" placeholder="Ask anything… e.g. Double room Dec 20–23" autocomplete="off" />
+            </div>
+            <button type="submit" class="btn btn-send btn-icon" aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span class="toast-icon" aria-hidden="true"></span>
+    <div class="toast-content">
+      <span class="toast-title"></span>
+      <span class="toast-message"></span>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-backdrop" data-dismiss="confirm"></div>
+    <div class="modal-card">
+      <div class="modal-icon modal-icon-warn" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      </div>
+      <h3 id="confirm-title" class="modal-title">Cancel reservation?</h3>
+      <p id="confirm-message" class="modal-text"></p>
+      <div id="confirm-details" class="modal-details hidden"></div>
+      <div class="modal-actions">
+        <button type="button" id="confirm-no" class="btn btn-ghost">Keep booking</button>
+        <button type="button" id="confirm-yes" class="btn btn-danger-solid">Yes, cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading hidden" aria-live="polite" aria-busy="true">
+    <div class="loading-card">
+      <span class="spinner"></span>
+      <span class="loading-text">Processing…</span>
+    </div>
+  </div>
+
+  <script src="/js/app.js?v=3"></script>
+</body>
+</html>
